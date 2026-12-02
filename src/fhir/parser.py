@@ -20,11 +20,14 @@ class FHIRParser:
             return None
 
         reference = subject.get("reference")
-        if not isinstance(reference, str) or not reference:
+        if not isinstance(reference, str):
             return None
-        if reference.startswith("Patient/"):
-            return reference[len("Patient/"):] or None
-        return reference
+        normalized_reference = reference.strip()
+        if not normalized_reference:
+            return None
+        if normalized_reference.startswith("Patient/"):
+            return normalized_reference[len("Patient/"):] or None
+        return normalized_reference
 
     @staticmethod
     def _observation_code(code: Any) -> Any:

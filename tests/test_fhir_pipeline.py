@@ -124,6 +124,43 @@ class FHIRParserTests(unittest.TestCase):
             "Group/Patient/p2",
         )
 
+    def test_parser_normalizes_subject_reference_whitespace(self):
+        bundle = {
+            "entry": [
+                {
+                    "resource": {
+                        "resourceType": "Observation",
+                        "id": "synthetic-padded-reference",
+                        "subject": {"reference": " \tPatient/p1\n"},
+                    }
+                },
+                {
+                    "resource": {
+                        "resourceType": "Observation",
+                        "id": "synthetic-blank-reference",
+                        "subject": {"reference": " \t\n"},
+                    }
+                },
+                {
+                    "resource": {
+                        "resourceType": "Observation",
+                        "id": "synthetic-external-reference",
+                        "subject": {"reference": " Group/Patient/p2 "},
+                    }
+                },
+            ]
+        }
+
+        parsed = FHIRParser.parse_bundle(bundle)
+
+        self.assertEqual(
+            [
+                observation["patient_id"]
+                for observation in parsed["observations"]
+            ],
+            ["p1", None, "Group/Patient/p2"],
+        )
+
     def test_parser_prefers_explicit_loinc_coding(self):
         bundle = {
             "entry": [{
