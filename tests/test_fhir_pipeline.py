@@ -260,8 +260,46 @@ class ClinicalDataContractTests(unittest.TestCase):
         self.assertEqual(observations, original)
         self.assertEqual(result["total_observations"], 2)
         self.assertEqual(result["invalid_codes"], 0)
+        self.assertEqual(result["invalid_values"], 0)
         self.assertEqual(result["invalid_observations"], [])
+        self.assertEqual(result["invalid_value_observations"], [])
         self.assertIs(result["passed"], True)
+
+    def test_finite_quantity_values_pass_when_present(self):
+        observations = [
+            {"obs_id": "synthetic-zero", "code": "8867-4", "value": 0},
+            {"obs_id": "synthetic-float", "code": "8480-6", "value": 72.5},
+            {"obs_id": "synthetic-null", "code": "8462-4", "value": None},
+            {"obs_id": "synthetic-absent", "code": "2339-0"},
+        ]
+
+        result = ClinicalDataContractValidator.validate_observations(observations)
+
+        self.assertEqual(result["invalid_codes"], 0)
+        self.assertEqual(result["invalid_values"], 0)
+        self.assertIs(result["passed"], True)
+
+    def test_invalid_quantity_values_return_record_diagnostics(self):
+        observations = [
+            {"obs_id": "synthetic-text", "code": "8867-4", "value": "72"},
+            {"obs_id": "synthetic-bool", "code": "8480-6", "value": True},
+            {"obs_id": "synthetic-nan", "code": "8462-4", "value": float("nan")},
+            {"obs_id": "synthetic-inf", "code": "2339-0", "value": float("inf")},
+        ]
+
+        result = ClinicalDataContractValidator.validate_observations(observations)
+
+        self.assertEqual(result["invalid_codes"], 0)
+        self.assertEqual(result["invalid_values"], 4)
+        self.assertEqual(
+            [item["index"] for item in result["invalid_value_observations"]],
+            [0, 1, 2, 3],
+        )
+        self.assertTrue(all(
+            item["reason"] == "value must be a finite number when present"
+            for item in result["invalid_value_observations"]
+        ))
+        self.assertIs(result["passed"], False)
 
     def test_invalid_and_malformed_observations_return_diagnostics(self):
         observations = [
@@ -275,6 +313,7 @@ class ClinicalDataContractTests(unittest.TestCase):
 
         self.assertEqual(result["total_observations"], 4)
         self.assertEqual(result["invalid_codes"], 4)
+        self.assertEqual(result["invalid_values"], 0)
         self.assertIs(result["passed"], False)
         self.assertEqual(
             [item["index"] for item in result["invalid_observations"]],

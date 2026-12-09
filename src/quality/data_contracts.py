@@ -1,10 +1,12 @@
 """Clinical observation data contract validation."""
 
+import math
+
 from typing import Any, Dict, List
 
 
 class ClinicalDataContractValidator:
-    """Validate the supported LOINC codes on parsed observations."""
+    """Validate supported LOINC codes and supplied measurement values."""
 
     VALID_LOINC_CODES = {"8867-4", "8480-6", "8462-4", "2339-0"}
 
@@ -18,6 +20,7 @@ class ClinicalDataContractValidator:
             raise TypeError("observations must be a list")
 
         invalid = []
+        invalid_values = []
         for index, observation in enumerate(observations):
             if not isinstance(observation, dict):
                 invalid.append({
@@ -37,9 +40,24 @@ class ClinicalDataContractValidator:
                     "reason": "missing or unsupported LOINC code",
                 })
 
+            value = observation.get("value")
+            if value is not None and (
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not math.isfinite(value)
+            ):
+                invalid_values.append({
+                    "index": index,
+                    "obs_id": observation.get("obs_id"),
+                    "value": value,
+                    "reason": "value must be a finite number when present",
+                })
+
         return {
             "total_observations": len(observations),
             "invalid_codes": len(invalid),
+            "invalid_values": len(invalid_values),
             "invalid_observations": invalid,
-            "passed": not invalid,
+            "invalid_value_observations": invalid_values,
+            "passed": not invalid and not invalid_values,
         }
