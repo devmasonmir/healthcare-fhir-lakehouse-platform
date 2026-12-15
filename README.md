@@ -50,7 +50,7 @@ flowchart TD
 * **FHIR R4 & HL7 Interoperability**: Standardized parsers decomposing complex nested JSON bundles into relational tables.
 * **Defensive Bundle Parsing**: Safely skips malformed entries and handles empty optional FHIR collections without aborting valid records in the same batch.
 * **Secret-keyed MRN Pseudonymization**: Deterministic HMAC-SHA256 tokens use a runtime key instead of a salt committed to source control.
-* **Clinical Data Contracts**: Validates supported LOINC codes and supplied measurement values with record-level diagnostics.
+* **Clinical Data Contracts**: Validates observation identifiers, supported LOINC codes, and supplied measurement values with record-level diagnostics.
 * **dbt Dimensional Modeling**: Production marts for patient longitudinal views, inpatient length-of-stay, and chronic disease cohorts.
 * **Airflow Workflow Orchestration Design**: Example clinical ingestion scheduling patterns. The 30% reliability improvement described in my resume refers to professional work, not a benchmark measured in this sample project.
 
@@ -139,10 +139,12 @@ be a list; invalid batch containers raise `TypeError` instead of being reported
 as successfully parsed empty bundles.
 
 The observation data contract accepts a list of parsed observation objects. It reports
-missing or unsupported LOINC codes, malformed records, and supplied measurement values
-that are not finite numbers by input index. Missing or null measurements remain valid
-because some supported observations may not include `valueQuantity`; a non-list batch
-raises `TypeError` before validation starts.
+missing or blank observation IDs, unsupported LOINC codes, malformed records, and
+supplied measurement values that are not finite numbers by input index. Observation
+IDs must be non-empty strings so accepted records remain traceable for reconciliation
+and deduplication. Missing or null measurements remain valid because some supported
+observations may not include `valueQuantity`; a non-list batch raises `TypeError`
+before validation starts.
 
 ## Privacy and security scope
 

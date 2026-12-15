@@ -260,10 +260,38 @@ class ClinicalDataContractTests(unittest.TestCase):
         self.assertEqual(observations, original)
         self.assertEqual(result["total_observations"], 2)
         self.assertEqual(result["invalid_codes"], 0)
+        self.assertEqual(result["invalid_identifiers"], 0)
         self.assertEqual(result["invalid_values"], 0)
         self.assertEqual(result["invalid_observations"], [])
+        self.assertEqual(result["invalid_identifier_observations"], [])
         self.assertEqual(result["invalid_value_observations"], [])
         self.assertIs(result["passed"], True)
+
+    def test_missing_blank_and_non_string_observation_ids_are_reported(self):
+        observations = [
+            {"code": "8867-4"},
+            {"obs_id": None, "code": "8480-6"},
+            {"obs_id": "", "code": "8462-4"},
+            {"obs_id": " \t\n", "code": "2339-0"},
+            {"obs_id": 123, "code": "8867-4"},
+        ]
+        original = copy.deepcopy(observations)
+
+        result = ClinicalDataContractValidator.validate_observations(observations)
+
+        self.assertEqual(observations, original)
+        self.assertEqual(result["invalid_codes"], 0)
+        self.assertEqual(result["invalid_identifiers"], 5)
+        self.assertEqual(result["invalid_values"], 0)
+        self.assertEqual(
+            [item["index"] for item in result["invalid_identifier_observations"]],
+            [0, 1, 2, 3, 4],
+        )
+        self.assertTrue(all(
+            item["reason"] == "obs_id must be a non-empty string"
+            for item in result["invalid_identifier_observations"]
+        ))
+        self.assertIs(result["passed"], False)
 
     def test_finite_quantity_values_pass_when_present(self):
         observations = [
@@ -313,6 +341,7 @@ class ClinicalDataContractTests(unittest.TestCase):
 
         self.assertEqual(result["total_observations"], 4)
         self.assertEqual(result["invalid_codes"], 4)
+        self.assertEqual(result["invalid_identifiers"], 0)
         self.assertEqual(result["invalid_values"], 0)
         self.assertIs(result["passed"], False)
         self.assertEqual(

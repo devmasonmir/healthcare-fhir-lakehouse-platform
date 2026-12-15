@@ -20,6 +20,7 @@ class ClinicalDataContractValidator:
             raise TypeError("observations must be a list")
 
         invalid = []
+        invalid_identifiers = []
         invalid_values = []
         for index, observation in enumerate(observations):
             if not isinstance(observation, dict):
@@ -30,6 +31,14 @@ class ClinicalDataContractValidator:
                     "reason": "observation must be a dictionary",
                 })
                 continue
+
+            obs_id = observation.get("obs_id")
+            if not isinstance(obs_id, str) or not obs_id.strip():
+                invalid_identifiers.append({
+                    "index": index,
+                    "obs_id": obs_id,
+                    "reason": "obs_id must be a non-empty string",
+                })
 
             code = observation.get("code")
             if not isinstance(code, str) or code not in cls.VALID_LOINC_CODES:
@@ -56,8 +65,10 @@ class ClinicalDataContractValidator:
         return {
             "total_observations": len(observations),
             "invalid_codes": len(invalid),
+            "invalid_identifiers": len(invalid_identifiers),
             "invalid_values": len(invalid_values),
             "invalid_observations": invalid,
+            "invalid_identifier_observations": invalid_identifiers,
             "invalid_value_observations": invalid_values,
-            "passed": not invalid and not invalid_values,
+            "passed": not invalid and not invalid_identifiers and not invalid_values,
         }
