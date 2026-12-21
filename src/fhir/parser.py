@@ -57,6 +57,13 @@ class FHIRParser:
         """Parse a bundle object while isolating malformed entry records."""
         if not isinstance(bundle, dict):
             raise TypeError("bundle must be a dictionary")
+        if (
+            "resourceType" in bundle
+            and bundle["resourceType"] != "Bundle"
+        ):
+            raise ValueError(
+                "bundle resourceType must be 'Bundle' when present"
+            )
 
         entries = bundle.get("entry", [])
         if not isinstance(entries, list):

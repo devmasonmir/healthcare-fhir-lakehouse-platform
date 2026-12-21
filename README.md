@@ -48,7 +48,7 @@ flowchart TD
 ## 🚀 Key Architectural Features
 
 * **FHIR R4 & HL7 Interoperability**: Standardized parsers decomposing complex nested JSON bundles into relational tables.
-* **Defensive Bundle Parsing**: Safely skips malformed entries and handles empty optional FHIR collections without aborting valid records in the same batch.
+* **Defensive Bundle Parsing**: Validates an explicitly declared top-level Bundle resource type, safely skips malformed entries, and handles empty optional FHIR collections without aborting valid records in the same batch.
 * **Secret-keyed MRN Pseudonymization**: Deterministic HMAC-SHA256 tokens use a runtime key instead of a salt committed to source control.
 * **Clinical Data Contracts**: Validates observation identifiers, supported LOINC codes, and supplied measurement values with record-level diagnostics.
 * **dbt Dimensional Modeling**: Production marts for patient longitudinal views, inpatient length-of-stay, and chronic disease cohorts.
@@ -134,9 +134,11 @@ from being processed. Subject references are trimmed before a leading `Patient/`
 prefix is removed; whitespace-only references produce a null patient ID. When an
 observation contains multiple coding systems, an explicit `http://loinc.org`
 coding is preferred; records without system metadata retain the first-coding
-fallback. The top-level bundle must be an object and `entry`, when present, must
-be a list; invalid batch containers raise `TypeError` instead of being reported
-as successfully parsed empty bundles.
+fallback. The top-level bundle must be an object and, when `resourceType` is
+present, it must equal `Bundle`; simplified fixtures may omit it. `entry`, when
+present, must be a list. Invalid batch containers raise `TypeError`, while an
+explicit non-Bundle resource type raises `ValueError`, instead of being reported
+as a successfully parsed empty bundle.
 
 The observation data contract accepts a list of parsed observation objects. It reports
 missing or blank observation IDs, unsupported LOINC codes, malformed records, and

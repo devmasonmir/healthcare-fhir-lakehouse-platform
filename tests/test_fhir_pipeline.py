@@ -91,6 +91,16 @@ class FHIRParserTests(unittest.TestCase):
             ):
                 FHIRParser.parse_bundle(bundle)
 
+    def test_parser_rejects_explicit_non_bundle_resource_types(self):
+        for resource_type in ("Patient", "Observation", "", None, 123):
+            with self.subTest(resource_type=resource_type), self.assertRaisesRegex(
+                ValueError, "resourceType must be 'Bundle'"
+            ):
+                FHIRParser.parse_bundle({
+                    "resourceType": resource_type,
+                    "entry": [],
+                })
+
     def test_parser_rejects_non_list_entry_containers(self):
         for entries in (None, {}, (), "not-an-entry-list"):
             with self.subTest(entries=entries), self.assertRaisesRegex(
@@ -102,6 +112,10 @@ class FHIRParserTests(unittest.TestCase):
         expected = {"patients": [], "observations": []}
 
         self.assertEqual(FHIRParser.parse_bundle({}), expected)
+        self.assertEqual(
+            FHIRParser.parse_bundle({"resourceType": "Bundle"}),
+            expected,
+        )
         self.assertEqual(FHIRParser.parse_bundle({"entry": []}), expected)
 
     def test_parser_only_strips_a_leading_patient_reference_prefix(self):
