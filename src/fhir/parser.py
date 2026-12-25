@@ -31,7 +31,7 @@ class FHIRParser:
 
     @staticmethod
     def _observation_code(code: Any) -> Any:
-        """Prefer an explicit LOINC coding while retaining first-code fallback."""
+        """Prefer LOINC; fall back only to a code without a declared system."""
         if not isinstance(code, dict):
             return None
 
@@ -39,18 +39,19 @@ class FHIRParser:
         if not isinstance(codings, list):
             return None
 
-        first_coding = FHIRParser._first_mapping(codings)
+        systemless_code = None
         for coding in codings:
             if not isinstance(coding, dict):
                 continue
             candidate = coding.get("code")
-            if (
-                coding.get("system") == FHIRParser.LOINC_SYSTEM
-                and isinstance(candidate, str)
-                and candidate
-            ):
+            if not isinstance(candidate, str) or not candidate.strip():
+                continue
+            system = coding.get("system")
+            if system == FHIRParser.LOINC_SYSTEM:
                 return candidate
-        return first_coding.get("code")
+            if system is None and systemless_code is None:
+                systemless_code = candidate
+        return systemless_code
 
     @staticmethod
     def parse_bundle(bundle: Any) -> Dict[str, List[Dict[str, Any]]]:

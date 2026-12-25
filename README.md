@@ -133,9 +133,11 @@ malformed resource does not prevent valid resources in the same synthetic bundle
 from being processed. Subject references are trimmed before a leading `Patient/`
 prefix is removed; whitespace-only references produce a null patient ID. When an
 observation contains multiple coding systems, an explicit `http://loinc.org`
-coding is preferred; records without system metadata retain the first-coding
-fallback. The top-level bundle must be an object and, when `resourceType` is
-present, it must equal `Bundle`; simplified fixtures may omit it. `entry`, when
+coding is preferred. The parser falls back to the first non-blank code whose
+system is missing or null. If all codes declare other systems, the parser returns
+a null code so the observation fails LOINC validation. The top-level bundle must
+be an object and any declared `resourceType` must equal `Bundle`; simplified
+fixtures may omit it. `entry`, when
 present, must be a list. Invalid batch containers raise `TypeError`, while an
 explicit non-Bundle resource type raises `ValueError`, instead of being reported
 as a successfully parsed empty bundle.

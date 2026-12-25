@@ -200,6 +200,31 @@ class FHIRParserTests(unittest.TestCase):
         self.assertEqual(parsed["observations"][0]["code"], "8867-4")
         self.assertIs(validation["passed"], True)
 
+    def test_parser_does_not_treat_other_coding_systems_as_loinc(self):
+        foreign = {"system": "https://example.org/synthetic-codes", "code": "8867-4"}
+        entries = [
+            {"resource": {
+                "resourceType": "Observation",
+                "id": obs_id,
+                "code": {"coding": codings},
+            }}
+            for obs_id, codings in (
+                ("synthetic-foreign", [foreign]),
+                ("synthetic-legacy", [foreign, {"code": "2339-0"}]),
+                ("synthetic-explicit", [
+                    {"code": "2339-0"},
+                    {"system": "http://loinc.org", "code": "8867-4"},
+                ]),
+            )
+        ]
+
+        observations = FHIRParser.parse_bundle({"entry": entries})["observations"]
+        result = ClinicalDataContractValidator.validate_observations(observations)
+
+        self.assertEqual([record["code"] for record in observations], [None, "2339-0", "8867-4"])
+        self.assertEqual(result["invalid_codes"], 1)
+        self.assertEqual(result["invalid_observations"][0]["obs_id"], "synthetic-foreign")
+
 
 class PHIMaskerTests(unittest.TestCase):
     def test_phi_masker_removes_mrn_without_mutating_source(self):
