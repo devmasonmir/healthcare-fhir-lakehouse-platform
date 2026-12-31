@@ -5,6 +5,16 @@ import math
 from typing import Any, Dict, List
 
 
+def _is_finite_measurement(value: Any) -> bool:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        # math.isfinite converts Python integers to floats.
+        return False
+
+
 class ClinicalDataContractValidator:
     """Validate supported LOINC codes and supplied measurement values."""
 
@@ -50,11 +60,7 @@ class ClinicalDataContractValidator:
                 })
 
             value = observation.get("value")
-            if value is not None and (
-                isinstance(value, bool)
-                or not isinstance(value, (int, float))
-                or not math.isfinite(value)
-            ):
+            if value is not None and not _is_finite_measurement(value):
                 invalid_values.append({
                     "index": index,
                     "obs_id": observation.get("obs_id"),

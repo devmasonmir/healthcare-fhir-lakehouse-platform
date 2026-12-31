@@ -144,11 +144,12 @@ as a successfully parsed empty bundle.
 
 The observation data contract accepts a list of parsed observation objects. It reports
 missing or blank observation IDs, unsupported LOINC codes, malformed records, and
-supplied measurement values that are not finite numbers by input index. Observation
-IDs must be non-empty strings so accepted records remain traceable for reconciliation
-and deduplication. Missing or null measurements remain valid because some supported
-observations may not include `valueQuantity`; a non-list batch raises `TypeError`
-before validation starts.
+invalid measurements by input index. Supplied measurements must be numeric and
+within the finite floating-point range. An out-of-range integer is reported
+without stopping validation of later records. Observation IDs must be non-empty
+strings so accepted records remain traceable for reconciliation and deduplication.
+Missing or null measurements remain valid because some supported observations may
+not include `valueQuantity`; a non-list batch raises `TypeError` before validation starts.
 
 ## Privacy and security scope
 

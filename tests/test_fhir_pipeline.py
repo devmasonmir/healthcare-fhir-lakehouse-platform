@@ -392,6 +392,23 @@ class ClinicalDataContractTests(unittest.TestCase):
             "observation must be a dictionary",
         )
 
+    def test_integer_outside_float_range_does_not_abort_validation(self):
+        observations = [
+            {"obs_id": "synthetic-overflow", "code": "8867-4", "value": 10**400},
+            {"obs_id": "synthetic-finite", "code": "8462-4", "value": 72},
+            {"obs_id": "synthetic-inf", "code": "2339-0", "value": float("inf")},
+        ]
+
+        result = ClinicalDataContractValidator.validate_observations(observations)
+
+        self.assertEqual(result["total_observations"], 3)
+        self.assertEqual(result["invalid_values"], 2)
+        self.assertEqual(
+            [(item["index"], item["obs_id"]) for item in result["invalid_value_observations"]],
+            [(0, "synthetic-overflow"), (2, "synthetic-inf")],
+        )
+        self.assertIs(result["passed"], False)
+
     def test_observations_must_be_a_list(self):
         for observations in (None, {}, ()):
             with self.subTest(observations=observations), self.assertRaises(TypeError):
